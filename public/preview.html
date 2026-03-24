@@ -1,26 +1,25 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Crypto Basis Preview</title>
+    <title>Spot vs Perpetual Carry Preview</title>
     <style>
       :root {
-        --bg: #f3efe4;
-        --bg-accent: #efe6d0;
-        --panel: rgba(255, 250, 242, 0.92);
-        --text: #1d1a16;
-        --muted: #6b6258;
-        --line: rgba(29, 26, 22, 0.08);
-        --gold: #d1a25c;
-        --green: #157f52;
-        --red: #af3a2f;
-        --blue: #184d8c;
-        --shadow: 0 24px 80px rgba(93, 74, 46, 0.12);
+        --bg: #f4f0e8;
+        --panel: rgba(255, 251, 245, 0.92);
+        --text: #1b1713;
+        --muted: #6a6158;
+        --line: rgba(27, 23, 19, 0.08);
+        --gold: #c4954f;
+        --green: #11724c;
+        --red: #b13f34;
+        --blue: #174a89;
+        --shadow: 0 24px 80px rgba(96, 78, 50, 0.12);
         --radius: 28px;
         --radius-sm: 18px;
         --mono: "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
-        --sans: "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
       }
 
       * {
@@ -32,9 +31,9 @@
         margin: 0;
         min-height: 100%;
         background:
-          radial-gradient(circle at top left, rgba(209, 162, 92, 0.32), transparent 32%),
-          radial-gradient(circle at top right, rgba(24, 77, 140, 0.18), transparent 28%),
-          linear-gradient(180deg, var(--bg) 0%, #f8f4ea 52%, #efe7d7 100%);
+          radial-gradient(circle at top left, rgba(196, 149, 79, 0.26), transparent 30%),
+          radial-gradient(circle at top right, rgba(23, 74, 137, 0.14), transparent 28%),
+          linear-gradient(180deg, var(--bg) 0%, #f8f5ee 55%, #eee5d6 100%);
         color: var(--text);
         font-family: var(--sans);
       }
@@ -49,14 +48,14 @@
       }
 
       .hero {
-        position: relative;
         overflow: hidden;
+        position: relative;
         padding: 32px;
-        border: 1px solid rgba(255, 255, 255, 0.58);
         border-radius: calc(var(--radius) + 8px);
         background:
-          linear-gradient(135deg, rgba(255, 250, 242, 0.94), rgba(247, 238, 219, 0.92)),
+          linear-gradient(135deg, rgba(255, 251, 245, 0.95), rgba(246, 237, 220, 0.92)),
           linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent);
+        border: 1px solid rgba(255, 255, 255, 0.56);
         box-shadow: var(--shadow);
       }
 
@@ -67,42 +66,40 @@
         width: 280px;
         height: 280px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(209, 162, 92, 0.38), transparent 68%);
-        pointer-events: none;
+        background: radial-gradient(circle, rgba(196, 149, 79, 0.36), transparent 68%);
       }
 
-      .eyebrow {
+      .eyebrow,
+      .label {
         display: inline-flex;
-        gap: 10px;
         align-items: center;
         padding: 8px 14px;
         border-radius: 999px;
-        background: rgba(29, 26, 22, 0.06);
+        background: rgba(27, 23, 19, 0.06);
         color: var(--muted);
         font-size: 12px;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
-      }
-
-      h1 {
-        margin: 18px 0 12px;
-        font-size: clamp(36px, 6vw, 72px);
-        line-height: 0.95;
-        letter-spacing: -0.06em;
       }
 
       .hero-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+        grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.85fr);
         gap: 24px;
         align-items: end;
       }
 
-      .hero-copy p {
-        max-width: 680px;
+      h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(38px, 5.8vw, 72px);
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+      }
+
+      .hero p,
+      .subtle {
         margin: 0;
         color: var(--muted);
-        font-size: 17px;
         line-height: 1.65;
       }
 
@@ -111,27 +108,27 @@
         gap: 12px;
       }
 
-      .glass-card {
-        padding: 18px 20px;
+      .glass,
+      .section,
+      .asset-card {
         border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
-        background: rgba(255, 252, 247, 0.82);
-        backdrop-filter: blur(18px);
+        background: var(--panel);
+        box-shadow: var(--shadow);
       }
 
-      .meta-label,
-      .section-label,
-      .metric-label,
-      .table-head {
-        color: var(--muted);
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+      .glass {
+        padding: 18px 20px;
+        border-radius: var(--radius-sm);
+      }
+
+      .meta-value,
+      .big-number,
+      .mono {
+        font-family: var(--mono);
       }
 
       .meta-value {
         margin-top: 8px;
-        font-family: var(--mono);
         font-size: 22px;
       }
 
@@ -140,44 +137,20 @@
         justify-content: space-between;
         align-items: center;
         gap: 16px;
-        margin: 26px 0 18px;
-      }
-
-      .toolbar-copy {
-        color: var(--muted);
-        font-size: 14px;
+        margin: 24px 0 18px;
       }
 
       .toolbar-actions {
         display: flex;
         gap: 12px;
         align-items: center;
+        flex-wrap: wrap;
       }
 
-      button,
-      input {
-        border: 0;
-        font: inherit;
-      }
-
+      .control,
       .button {
-        padding: 12px 18px;
         border-radius: 999px;
-        background: linear-gradient(135deg, #1d1a16, #57442a);
-        color: #fff;
-        cursor: pointer;
-        transition: transform 180ms ease, box-shadow 180ms ease;
-        box-shadow: 0 14px 30px rgba(29, 26, 22, 0.18);
-      }
-
-      .button:hover {
-        transform: translateY(-1px);
-      }
-
-      .button.secondary {
-        background: rgba(29, 26, 22, 0.08);
-        color: var(--text);
-        box-shadow: none;
+        font: inherit;
       }
 
       .control {
@@ -185,15 +158,42 @@
         align-items: center;
         gap: 10px;
         padding: 12px 14px;
-        border-radius: 999px;
         background: rgba(255, 255, 255, 0.65);
-        border: 1px solid rgba(29, 26, 22, 0.08);
+        border: 1px solid var(--line);
       }
 
       .control input {
         width: 80px;
+        border: 0;
         background: transparent;
+        font: inherit;
         color: var(--text);
+      }
+
+      .button {
+        border: 0;
+        padding: 12px 18px;
+        cursor: pointer;
+      }
+
+      .button.primary {
+        background: linear-gradient(135deg, #1b1713, #5c4424);
+        color: #fff;
+      }
+
+      .button.secondary {
+        background: rgba(27, 23, 19, 0.08);
+        color: var(--text);
+      }
+
+      .status {
+        min-height: 24px;
+        margin-bottom: 18px;
+        color: var(--muted);
+      }
+
+      .status.error {
+        color: var(--red);
       }
 
       .dashboard {
@@ -210,13 +210,11 @@
       .asset-card {
         position: relative;
         overflow: hidden;
-        border-radius: var(--radius);
-        border: 1px solid rgba(29, 26, 22, 0.08);
-        background:
-          linear-gradient(160deg, rgba(255, 252, 247, 0.96), rgba(251, 245, 233, 0.9)),
-          linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent);
-        box-shadow: var(--shadow);
         padding: 24px;
+        border-radius: var(--radius);
+        background:
+          linear-gradient(160deg, rgba(255, 251, 245, 0.96), rgba(250, 244, 232, 0.9)),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent);
       }
 
       .asset-card::before {
@@ -226,7 +224,7 @@
         width: 210px;
         height: 210px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(24, 77, 140, 0.12), transparent 68%);
+        background: radial-gradient(circle, rgba(23, 74, 137, 0.11), transparent 68%);
       }
 
       .asset-top {
@@ -239,16 +237,16 @@
       .asset-symbol {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
       }
 
-      .ticker-chip {
-        width: 42px;
-        height: 42px;
+      .coin {
+        width: 44px;
+        height: 44px;
         display: inline-grid;
         place-items: center;
         border-radius: 14px;
-        background: linear-gradient(135deg, rgba(209, 162, 92, 0.2), rgba(24, 77, 140, 0.16));
+        background: linear-gradient(135deg, rgba(196, 149, 79, 0.2), rgba(23, 74, 137, 0.16));
         font-weight: 700;
       }
 
@@ -257,29 +255,13 @@
         letter-spacing: -0.05em;
       }
 
-      .tag {
-        display: inline-flex;
-        align-items: center;
-        padding: 8px 12px;
-        border-radius: 999px;
-        background: rgba(29, 26, 22, 0.06);
-        color: var(--muted);
-        font-size: 12px;
-      }
-
-      .spot-price {
-        margin: 20px 0 4px;
-        font-family: var(--mono);
-        font-size: clamp(26px, 5vw, 42px);
+      .spot {
+        margin: 22px 0 6px;
+        font-size: clamp(28px, 4.5vw, 42px);
         letter-spacing: -0.05em;
       }
 
-      .spot-caption {
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .metric-row {
+      .metrics {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 12px;
@@ -289,8 +271,8 @@
       .metric {
         padding: 14px;
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.64);
-        border: 1px solid rgba(29, 26, 22, 0.06);
+        background: rgba(255, 255, 255, 0.68);
+        border: 1px solid rgba(27, 23, 19, 0.06);
       }
 
       .metric-value {
@@ -299,65 +281,32 @@
         font-size: 18px;
       }
 
-      .metric-value.good,
-      .pill.good,
-      .mono.good {
+      .good {
         color: var(--green);
       }
 
-      .metric-value.bad,
-      .pill.bad,
-      .mono.bad {
+      .bad {
         color: var(--red);
       }
 
-      .quarters {
+      .details {
         display: grid;
         gap: 12px;
         margin-top: 18px;
       }
 
-      .quarter-row {
+      .detail-row {
         display: grid;
-        grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 0.9fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 12px;
-        align-items: center;
         padding: 16px;
         border-radius: 20px;
         background: rgba(255, 255, 255, 0.68);
-        border: 1px solid rgba(29, 26, 22, 0.06);
-      }
-
-      .quarter-symbol {
-        font-family: var(--mono);
-        font-size: 15px;
-      }
-
-      .quarter-type {
-        color: var(--muted);
-        font-size: 13px;
-        margin-top: 6px;
-      }
-
-      .quarter-stat {
-        display: grid;
-        gap: 4px;
-      }
-
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 7px 11px;
-        border-radius: 999px;
-        background: rgba(29, 26, 22, 0.06);
-        font-size: 12px;
+        border: 1px solid rgba(27, 23, 19, 0.06);
       }
 
       .section {
         border-radius: var(--radius);
-        border: 1px solid rgba(29, 26, 22, 0.08);
-        background: var(--panel);
-        box-shadow: var(--shadow);
         padding: 24px;
       }
 
@@ -365,13 +314,13 @@
         display: flex;
         justify-content: space-between;
         align-items: end;
-        gap: 20px;
+        gap: 18px;
         margin-bottom: 18px;
       }
 
       .section-head h2 {
         margin: 8px 0 0;
-        font-size: clamp(26px, 4vw, 38px);
+        font-size: clamp(28px, 4vw, 38px);
         letter-spacing: -0.05em;
       }
 
@@ -385,7 +334,7 @@
       }
 
       tbody tr {
-        border-bottom: 1px solid rgba(29, 26, 22, 0.05);
+        border-bottom: 1px solid rgba(27, 23, 19, 0.05);
       }
 
       tbody tr:last-child {
@@ -412,81 +361,46 @@
       td strong {
         display: block;
         margin-bottom: 4px;
-        font-size: 16px;
       }
 
       td small {
         color: var(--muted);
       }
 
-      .mono {
-        font-family: var(--mono);
-      }
-
-      .status {
-        margin-top: 14px;
-        min-height: 24px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .status.error {
-        color: var(--red);
-      }
-
-      .note-grid {
+      .notes {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px;
       }
 
-      .note-card {
+      .note {
         padding: 18px;
         border-radius: 20px;
         background: rgba(255, 255, 255, 0.58);
-        border: 1px solid rgba(29, 26, 22, 0.06);
+        border: 1px solid rgba(27, 23, 19, 0.06);
       }
 
-      .note-card p {
+      .note p {
         margin: 10px 0 0;
         color: var(--muted);
-        font-size: 14px;
         line-height: 1.6;
       }
 
-      .skeleton {
-        position: relative;
-        overflow: hidden;
-      }
-
-      .skeleton::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        transform: translateX(-100%);
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-        animation: shimmer 1.5s infinite;
-      }
-
-      @keyframes shimmer {
-        to {
-          transform: translateX(100%);
-        }
+      .empty {
+        padding: 16px 0 4px;
+        color: var(--muted);
       }
 
       @media (max-width: 1080px) {
         .hero-grid,
         .asset-grid,
-        .note-grid {
+        .notes {
           grid-template-columns: 1fr;
         }
 
-        .metric-row {
+        .metrics,
+        .detail-row {
           grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .quarter-row {
-          grid-template-columns: 1fr 1fr;
         }
       }
 
@@ -501,22 +415,18 @@
           align-items: stretch;
         }
 
-        .toolbar-actions {
-          flex-wrap: wrap;
-        }
-
-        .metric-row,
-        .quarter-row,
-        .note-grid {
+        .metrics,
+        .detail-row,
+        .notes {
           grid-template-columns: 1fr;
         }
 
         table,
         thead,
         tbody,
+        tr,
         th,
-        td,
-        tr {
+        td {
           display: block;
         }
 
@@ -534,21 +444,22 @@
     <div class="shell">
       <section class="hero">
         <div class="hero-grid">
-          <div class="hero-copy">
-            <div class="eyebrow">Desktop Preview · BTC / ETH Basis Monitor</div>
-            <h1>先在電腦上看即時套利儀表板</h1>
+          <div>
+            <div class="eyebrow">Spot vs Perpetual Carry</div>
+            <h1>Desktop preview for perpetual funding arbitrage</h1>
             <p>
-              這個頁面直接吃你剛做好的 API，把現貨、永續 funding、季度 basis 與期限套利機會整理成可視化畫面。
-              之後做手機 app 時，資料層可以沿用，畫面只需要換成 mobile UI。
+              This dashboard focuses on spot versus perpetual carry. It tracks spot price,
+              perpetual mark price, funding, current basis, and the suggested funding-carry
+              direction for BTC and ETH.
             </p>
           </div>
           <div class="hero-meta">
-            <div class="glass-card">
-              <div class="meta-label">Last Refresh</div>
+            <div class="glass">
+              <div class="label">Last refresh</div>
               <div class="meta-value" id="last-refresh">Waiting...</div>
             </div>
-            <div class="glass-card">
-              <div class="meta-label">Auto Refresh</div>
+            <div class="glass">
+              <div class="label">Auto refresh</div>
               <div class="meta-value">20 seconds</div>
             </div>
           </div>
@@ -556,16 +467,16 @@
       </section>
 
       <div class="toolbar">
-        <div class="toolbar-copy">
-          目前預設監控 BTC、ETH 的 USDT 現貨、永續與季度合約。
-        </div>
+        <p class="subtle">
+          The table below is sorted by annualized funding carry, using BTC and ETH perpetuals.
+        </p>
         <div class="toolbar-actions">
           <label class="control">
             <span>Min annualized %</span>
-            <input id="min-annualized" type="number" value="0" step="0.1" />
+            <input id="min-annualized" type="number" step="0.1" value="0" />
           </label>
           <button class="button secondary" id="toggle-auto">Pause Auto Refresh</button>
-          <button class="button" id="refresh-button">Refresh Now</button>
+          <button class="button primary" id="refresh-button">Refresh Now</button>
         </div>
       </div>
 
@@ -577,10 +488,10 @@
         <section class="section">
           <div class="section-head">
             <div>
-              <div class="section-label">Opportunities</div>
-              <h2>期限套利排行</h2>
+              <div class="label">Opportunities</div>
+              <h2>Perpetual carry ranking</h2>
             </div>
-            <div class="toolbar-copy" id="opportunity-count">0 opportunities</div>
+            <div class="subtle" id="opportunity-count">0 opportunities</div>
           </div>
           <div id="opportunities-wrap"></div>
         </section>
@@ -588,22 +499,22 @@
         <section class="section">
           <div class="section-head">
             <div>
-              <div class="section-label">How To Read</div>
-              <h2>你現在看到的是什麼</h2>
+              <div class="label">How to read</div>
+              <h2>What this page means</h2>
             </div>
           </div>
-          <div class="note-grid">
-            <div class="note-card">
-              <div class="table-head">Basis</div>
-              <p>`basisUsd = futuresPrice - spotPrice`。正值通常代表期貨高於現貨，偏向 cash-and-carry。</p>
+          <div class="notes">
+            <div class="note">
+              <div class="label">Perp basis</div>
+              <p>`perpBasisUsd = perpMarkPrice - spotPrice`. Positive means the perpetual is trading above spot.</p>
             </div>
-            <div class="note-card">
-              <div class="table-head">Annualized Basis</div>
-              <p>把當前價差依剩餘到期天數換算成年化，方便快速比較不同季度合約。</p>
+            <div class="note">
+              <div class="label">Funding carry</div>
+              <p>Positive funding often favors `long_spot_short_perp`. Negative funding often flips the trade.</p>
             </div>
-            <div class="note-card">
-              <div class="table-head">Funding Carry</div>
-              <p>永續 funding 用最新一期外推成年化，只是估算值，不能直接當成保證報酬。</p>
+            <div class="note">
+              <div class="label">Annualized</div>
+              <p>Annualized funding is an estimate based on current or recent funding. It is not guaranteed return.</p>
             </div>
           </div>
         </section>
@@ -638,7 +549,7 @@
       }
 
       function formatDate(value) {
-        return new Intl.DateTimeFormat("zh-TW", {
+        return new Intl.DateTimeFormat("en-US", {
           month: "short",
           day: "numeric",
           hour: "2-digit",
@@ -648,125 +559,90 @@
 
       function formatDirection(value) {
         switch (value) {
-          case "long_spot_short_future":
-            return "買現貨 / 空季度";
-          case "short_spot_long_future":
-            return "空現貨 / 多季度";
           case "long_spot_short_perp":
-            return "買現貨 / 空永續";
+            return "Long spot / short perp";
           case "short_spot_long_perp":
-            return "空現貨 / 多永續";
+            return "Short spot / long perp";
           default:
-            return "觀察";
+            return "Neutral";
         }
       }
 
-      function loadingSkeleton() {
-        assetGrid.innerHTML = Array.from({ length: 2 })
-          .map(
-            () => `
-              <article class="asset-card skeleton" style="height: 420px;"></article>
-            `,
-          )
-          .join("");
-
-        opportunitiesWrap.innerHTML = `
-          <div class="glass-card skeleton" style="height: 240px;"></div>
-        `;
+      function polarityClass(value) {
+        if (value > 0) {
+          return "good";
+        }
+        if (value < 0) {
+          return "bad";
+        }
+        return "";
       }
 
       function renderAssets(assets) {
         assetGrid.innerHTML = assets
-          .map((asset) => {
-            const fundingClass =
-              asset.perpetual.lastFundingRatePct > 0
-                ? "good"
-                : asset.perpetual.lastFundingRatePct < 0
-                  ? "bad"
-                  : "";
-
-            return `
-              <article class="asset-card">
-                <div class="asset-top">
-                  <div class="asset-symbol">
-                    <div class="ticker-chip">${asset.asset}</div>
-                    <div>
-                      <div class="asset-name">${asset.asset}</div>
-                      <div class="spot-caption">${asset.pair}</div>
-                    </div>
-                  </div>
-                  <div class="tag">Updated ${formatDate(asset.generatedAt)}</div>
-                </div>
-
-                <div class="spot-price">${formatMoney(asset.spot.price)}</div>
-                <div class="spot-caption">Spot price</div>
-
-                <div class="metric-row">
-                  <div class="metric">
-                    <div class="metric-label">Perp Mark</div>
-                    <div class="metric-value">${formatMoney(asset.perpetual.markPrice)}</div>
-                  </div>
-                  <div class="metric">
-                    <div class="metric-label">Funding</div>
-                    <div class="metric-value ${fundingClass}">${formatPct(asset.perpetual.lastFundingRatePct)}</div>
-                  </div>
-                  <div class="metric">
-                    <div class="metric-label">Funding Ann.</div>
-                    <div class="metric-value ${fundingClass}">${formatPct(asset.perpetual.annualizedFundingRatePct)}</div>
-                  </div>
-                  <div class="metric">
-                    <div class="metric-label">Carry Bias</div>
-                    <div class="metric-value">${formatDirection(asset.perpetual.carryDirection)}</div>
+          .map((asset) => `
+            <article class="asset-card">
+              <div class="asset-top">
+                <div class="asset-symbol">
+                  <div class="coin">${asset.asset}</div>
+                  <div>
+                    <div class="asset-name">${asset.asset}</div>
+                    <div class="subtle">${asset.pair}</div>
                   </div>
                 </div>
+                <div class="label">Updated ${formatDate(asset.generatedAt)}</div>
+              </div>
 
-                <div class="quarters">
-                  ${asset.quarterly
-                    .map((quarter) => {
-                      const basisClass =
-                        quarter.basisPct > 0 ? "good" : quarter.basisPct < 0 ? "bad" : "";
+              <div class="spot big-number mono">${formatMoney(asset.spot.price)}</div>
+              <div class="subtle">Spot price</div>
 
-                      return `
-                        <div class="quarter-row">
-                          <div>
-                            <div class="quarter-symbol">${quarter.symbol}</div>
-                            <div class="quarter-type">${quarter.contractType} · 到期 ${formatDate(quarter.deliveryDate)}</div>
-                          </div>
-                          <div class="quarter-stat">
-                            <div class="table-head">Basis</div>
-                            <div class="mono ${basisClass}">${formatMoney(quarter.basisUsd)}</div>
-                          </div>
-                          <div class="quarter-stat">
-                            <div class="table-head">Basis %</div>
-                            <div class="mono ${basisClass}">${formatPct(quarter.basisPct)}</div>
-                          </div>
-                          <div class="quarter-stat">
-                            <div class="table-head">Ann. %</div>
-                            <div class="mono ${basisClass}">${formatPct(quarter.annualizedBasisPct)}</div>
-                          </div>
-                          <div class="quarter-stat">
-                            <div class="table-head">Direction</div>
-                            <div class="pill ${basisClass}">${formatDirection(quarter.suggestedTrade)}</div>
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join("")}
+              <div class="metrics">
+                <div class="metric">
+                  <div class="label">Perp mark</div>
+                  <div class="metric-value">${formatMoney(asset.perpetual.markPrice)}</div>
                 </div>
-              </article>
-            `;
-          })
+                <div class="metric">
+                  <div class="label">Current funding</div>
+                  <div class="metric-value ${polarityClass(asset.perpetual.lastFundingRatePct)}">${formatPct(asset.perpetual.lastFundingRatePct)}</div>
+                </div>
+                <div class="metric">
+                  <div class="label">Recent avg funding</div>
+                  <div class="metric-value ${polarityClass(asset.perpetual.recentAverageFundingRatePct)}">${formatPct(asset.perpetual.recentAverageFundingRatePct)}</div>
+                </div>
+                <div class="metric">
+                  <div class="label">Annualized carry</div>
+                  <div class="metric-value">${formatPct(asset.perpetual.annualizedFundingCarryPct)}</div>
+                </div>
+              </div>
+
+              <div class="details">
+                <div class="detail-row">
+                  <div>
+                    <div class="label">Perp basis</div>
+                    <div class="metric-value ${polarityClass(asset.perpetual.perpBasisPct)}">${formatMoney(asset.perpetual.perpBasisUsd)}</div>
+                  </div>
+                  <div>
+                    <div class="label">Basis %</div>
+                    <div class="metric-value ${polarityClass(asset.perpetual.perpBasisPct)}">${formatPct(asset.perpetual.perpBasisPct)}</div>
+                  </div>
+                  <div>
+                    <div class="label">Direction</div>
+                    <div class="metric-value">${formatDirection(asset.opportunity.suggestedTrade)}</div>
+                  </div>
+                  <div>
+                    <div class="label">Next funding</div>
+                    <div class="metric-value">${formatDate(asset.perpetual.nextFundingTime)}</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `)
           .join("");
       }
 
       function renderOpportunities(opportunities) {
         if (!opportunities.length) {
-          opportunitiesWrap.innerHTML = `
-            <div class="glass-card">
-              <div class="section-label">No Match</div>
-              <div style="margin-top: 8px; font-size: 20px;">目前沒有符合你篩選條件的機會。</div>
-            </div>
-          `;
+          opportunitiesWrap.innerHTML = `<div class="empty">No opportunity matches the current filter.</div>`;
           return;
         }
 
@@ -774,46 +650,49 @@
           <table>
             <thead>
               <tr>
-                <th class="table-head">Asset</th>
-                <th class="table-head">Contract</th>
-                <th class="table-head">Basis</th>
-                <th class="table-head">Annualized</th>
-                <th class="table-head">Funding</th>
-                <th class="table-head">Direction</th>
+                <th>Asset</th>
+                <th>Spot</th>
+                <th>Perp basis</th>
+                <th>Current funding</th>
+                <th>Recent annualized</th>
+                <th>Carry direction</th>
+                <th>Next funding</th>
               </tr>
             </thead>
             <tbody>
               ${opportunities
-                .map(
-                  (item) => `
-                    <tr>
-                      <td>
-                        <strong>${item.asset}</strong>
-                        <small>${item.pair}</small>
-                      </td>
-                      <td>
-                        <strong class="mono">${item.symbol}</strong>
-                        <small>${item.contractType} · ${item.daysToExpiry} days</small>
-                      </td>
-                      <td>
-                        <strong class="mono">${formatMoney(item.basisUsd)}</strong>
-                        <small>${formatPct(item.basisPct)}</small>
-                      </td>
-                      <td>
-                        <strong class="mono">${formatPct(item.annualizedBasisPct)}</strong>
-                        <small>${item.tradeSummary}</small>
-                      </td>
-                      <td>
-                        <strong class="mono">${formatPct(item.perpAnnualizedFundingRatePct)}</strong>
-                        <small>${formatDirection(item.perpCarryDirection)}</small>
-                      </td>
-                      <td>
-                        <strong>${formatDirection(item.suggestedTrade)}</strong>
-                        <small>到期 ${formatDate(item.deliveryDate)}</small>
-                      </td>
-                    </tr>
-                  `,
-                )
+                .map((item) => `
+                  <tr>
+                    <td>
+                      <strong>${item.asset}</strong>
+                      <small>${item.pair}</small>
+                    </td>
+                    <td>
+                      <strong class="mono">${formatMoney(item.spotPrice)}</strong>
+                      <small>Perp ${formatMoney(item.perpMarkPrice)}</small>
+                    </td>
+                    <td>
+                      <strong class="mono ${polarityClass(item.perpBasisPct)}">${formatMoney(item.perpBasisUsd)}</strong>
+                      <small>${formatPct(item.perpBasisPct)}</small>
+                    </td>
+                    <td>
+                      <strong class="mono ${polarityClass(item.lastFundingRatePct)}">${formatPct(item.lastFundingRatePct)}</strong>
+                      <small>Ann. ${formatPct(item.annualizedFundingRatePctCurrent)}</small>
+                    </td>
+                    <td>
+                      <strong class="mono">${formatPct(item.annualizedFundingRatePctRecent)}</strong>
+                      <small>${item.carryNote}</small>
+                    </td>
+                    <td>
+                      <strong>${formatDirection(item.suggestedTrade)}</strong>
+                      <small>${item.basisNote}</small>
+                    </td>
+                    <td>
+                      <strong>${formatDate(item.nextFundingTime)}</strong>
+                      <small>${item.expectedFundingUsdNextWindowPer1000Notional.toFixed(4)} USD / 1k next window</small>
+                    </td>
+                  </tr>
+                `)
                 .join("")}
             </tbody>
           </table>
@@ -828,7 +707,7 @@
         try {
           const [snapshotResponse, opportunityResponse] = await Promise.all([
             fetch("/api/v1/markets/snapshot?assets=BTC,ETH"),
-            fetch(`/api/v1/arbitrage/opportunities?assets=BTC,ETH&minAnnualizedPct=${encodeURIComponent(minAnnualized)}`),
+            fetch(`/api/v1/perpetual/opportunities?assets=BTC,ETH&minAnnualizedPct=${encodeURIComponent(minAnnualized)}`),
           ]);
 
           if (!snapshotResponse.ok || !opportunityResponse.ok) {
@@ -841,7 +720,7 @@
           renderAssets(snapshotData.assets);
           renderOpportunities(opportunityData.opportunities);
 
-          lastRefreshEl.textContent = new Intl.DateTimeFormat("zh-TW", {
+          lastRefreshEl.textContent = new Intl.DateTimeFormat("en-US", {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -850,7 +729,7 @@
           statusEl.textContent = "Live data synced successfully.";
         } catch (error) {
           statusEl.className = "status error";
-          statusEl.textContent = `載入失敗: ${error.message}`;
+          statusEl.textContent = `Load failed: ${error.message}`;
         }
       }
 
@@ -873,7 +752,6 @@
         resetTimer();
       });
 
-      loadingSkeleton();
       loadDashboard();
       resetTimer();
     </script>

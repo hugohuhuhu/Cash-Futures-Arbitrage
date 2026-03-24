@@ -70,6 +70,7 @@ function createServer() {
             "GET /health",
             "GET /api/v1/markets/snapshot?assets=BTC,ETH",
             "GET /api/v1/arbitrage/opportunities?assets=BTC,ETH&minAnnualizedPct=5",
+            "GET /api/v1/perpetual/opportunities?assets=BTC,ETH&minAnnualizedPct=5",
           ],
         });
         return;
@@ -100,7 +101,11 @@ function createServer() {
         return;
       }
 
-      if (request.method === "GET" && requestUrl.pathname === "/api/v1/arbitrage/opportunities") {
+      if (
+        request.method === "GET" &&
+        (requestUrl.pathname === "/api/v1/arbitrage/opportunities" ||
+          requestUrl.pathname === "/api/v1/perpetual/opportunities")
+      ) {
         const assets = parseAssetsParam(requestUrl.searchParams.get("assets"));
         const minAnnualizedPct = parseOptionalNumber(requestUrl.searchParams.get("minAnnualizedPct"));
         const result = await getArbitrageOpportunities(assets, { minAnnualizedPct });

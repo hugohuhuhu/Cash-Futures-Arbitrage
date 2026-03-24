@@ -1,15 +1,8 @@
-const {
-  getFundingHistory,
-  getFuturesPrice,
-  getPerpetualPremium,
-  getQuarterlyContracts,
-  getSpotPrice,
-} = require("./binanceClient");
+const { getFundingHistory, getPerpetualPremium, getSpotPrice } = require("./binanceClient");
 const { remember } = require("./cache");
 
 const DEFAULT_ASSETS = ["BTC", "ETH"];
 const SNAPSHOT_TTL_MS = 15 * 1000;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 class InputError extends Error {
   constructor(message, statusCode = 400) {
@@ -65,6 +58,15 @@ function deriveFundingIntervalHours(fundingHistory) {
   return Number.isFinite(diffHours) && diffHours > 0 ? diffHours : 8;
 }
 
+function averageFundingRate(fundingHistory) {
+  if (!Array.isArray(fundingHistory) || fundingHistory.length === 0) {
+    return 0;
+  }
+
+  const total = fundingHistory.reduce((sum, item) => sum + item.fundingRate, 0);
+  return total / fundingHistory.length;
+}
+
 function buildFundingSignal(perpetualData, fundingIntervalHours) {
   const fundingEventsPerDay = 24 / fundingIntervalHours;
   const annualizedFundingRatePct = perpetualData.lastFundingRate * fundingEventsPerDay * 365 * 100;
@@ -95,80 +97,83 @@ function buildFundingSignal(perpetualData, fundingIntervalHours) {
   };
 }
 
-function buildQuarterlyOpportunity({ asset, spotPrice, perpetualMarkPrice, contract, futuresPrice, nowMs }) {
-  const basisUsd = futuresPrice - spotPrice;
-  const basisPct = (basisUsd / spotPrice) * 100;
-  const daysToExpiry = (contract.deliveryDate - nowMs) / MS_PER_DAY;
-  const annualizedBasisPct = daysToExpiry > 0 ? basisPct * (365 / daysToExpiry) : null;
+function buildPerpetualOpportunity({ asset, pair, spotPrice, perpetualData, fundingHistory }) {
+  const fundingIntervalHours = deriveFundingIntervalHours(fundingHistory);
+  const recentAverageFundingRate = averageFundingRate(fundingHistory);
+  const currentFundingSignal = buildFundingSignal(perpetualData, fundingIntervalHours);
+  const fundingEventsPerDay = 24 / fundingIntervalHours;
+  const perpBasisUsd = perpetualData.markPrice - spotPrice;
+  const perpBasisPct = (perpBasisUsd / spotPrice) * 100;
+  const currentAnnualizedFundingRatePct =
+    perpetualData.lastFundingRate * fundingEventsPerDay * 365 * 100;
+  const recentAnnualizedFundingRatePct =
+    recentAverageFundingRate * fundingEventsPerDay * 365 * 100;
 
-  let suggestedTrade = "wait";
-  let marketStructure = "flat";
-  let tradeSummary = "Spot and futures are roughly aligned.";
+  let premiumState = "flat";
+  let basisNote = "Perpetual and spot are trading near parity.";
 
-  if (basisUsd > 0) {
-    suggestedTrade = "long_spot_short_future";
-    marketStructure = "contango";
-    tradeSummary = "Quarterly futures trade above spot; classic cash-and-carry setup.";
-  } else if (basisUsd < 0) {
-    suggestedTrade = "short_spot_long_future";
-    marketStructure = "backwardation";
-    tradeSummary = "Quarterly futures trade below spot; reverse carry setup.";
+  if (perpBasisUsd > 0) {
+    premiumState = "perp_premium";
+    basisNote = "Perpetual is trading above spot.";
+  } else if (perpBasisUsd < 0) {
+    premiumState = "perp_discount";
+    basisNote = "Perpetual is trading below spot.";
   }
 
   return {
     asset,
-    pair: contract.pair,
-    symbol: contract.symbol,
-    contractType: contract.contractType,
-    deliveryDate: new Date(contract.deliveryDate).toISOString(),
-    deliveryDateMs: contract.deliveryDate,
-    daysToExpiry: round(daysToExpiry, 2),
-    price: round(futuresPrice, 4),
-    basisUsd: round(basisUsd, 4),
-    basisPct: round(basisPct, 4),
-    annualizedBasisPct: round(annualizedBasisPct, 4),
-    spreadVsPerpUsd: round(futuresPrice - perpetualMarkPrice, 4),
-    spreadVsPerpPct: round(((futuresPrice - perpetualMarkPrice) / perpetualMarkPrice) * 100, 4),
-    marketStructure,
-    suggestedTrade,
-    tradeSummary,
+    pair,
+    strategy: "spot_perpetual_funding_carry",
+    spotPrice: round(spotPrice, 4),
+    perpMarkPrice: round(perpetualData.markPrice, 4),
+    perpIndexPrice: round(perpetualData.indexPrice, 4),
+    perpBasisUsd: round(perpBasisUsd, 4),
+    perpBasisPct: round(perpBasisPct, 4),
+    premiumState,
+    lastFundingRate: round(perpetualData.lastFundingRate, 8),
+    lastFundingRatePct: round(perpetualData.lastFundingRate * 100, 4),
+    recentAverageFundingRate: round(recentAverageFundingRate, 8),
+    recentAverageFundingRatePct: round(recentAverageFundingRate * 100, 4),
+    fundingIntervalHours: round(fundingIntervalHours, 2),
+    annualizedFundingRatePctCurrent: round(currentAnnualizedFundingRatePct, 4),
+    annualizedFundingRatePctRecent: round(recentAnnualizedFundingRatePct, 4),
+    annualizedFundingCarryPct: round(Math.abs(currentAnnualizedFundingRatePct), 4),
+    expectedFundingUsdNextWindowPer1000Notional: round(
+      Math.abs(perpetualData.lastFundingRate) * 1000,
+      4,
+    ),
+    expectedFundingUsdPerDayPer1000Notional: round(
+      Math.abs(perpetualData.lastFundingRate) * fundingEventsPerDay * 1000,
+      4,
+    ),
+    nextFundingTime: new Date(perpetualData.nextFundingTime).toISOString(),
+    suggestedTrade: currentFundingSignal.carryDirection,
+    carryStyle: currentFundingSignal.carryStyle,
+    carryNote: currentFundingSignal.carryNote,
+    basisNote,
+    recentFundingSamples: fundingHistory.length,
   };
 }
 
 async function getAssetSnapshot(asset) {
   return remember(`snapshot:${asset}`, SNAPSHOT_TTL_MS, async () => {
     const pair = `${asset}USDT`;
-    const [spot, perpetualData, fundingHistory, quarterlyContracts] = await Promise.all([
+    const [spot, perpetualData, fundingHistory] = await Promise.all([
       getSpotPrice(pair),
       getPerpetualPremium(pair),
-      getFundingHistory(pair, 2),
-      getQuarterlyContracts(pair),
+      getFundingHistory(pair, 6),
     ]);
 
-    const fundingIntervalHours = deriveFundingIntervalHours(fundingHistory);
-    const fundingSignal = buildFundingSignal(perpetualData, fundingIntervalHours);
     const nowMs = Date.now();
-
-    const quarterlyPrices = await Promise.all(
-      quarterlyContracts.map((contract) => getFuturesPrice(contract.symbol)),
-    );
-
-    const quarterly = quarterlyContracts.map((contract, index) =>
-      buildQuarterlyOpportunity({
-        asset,
-        spotPrice: spot.price,
-        perpetualMarkPrice: perpetualData.markPrice,
-        contract,
-        futuresPrice: quarterlyPrices[index].price,
-        nowMs,
-      }),
-    );
-
-    const bestQuarterlyCarry =
-      [...quarterly]
-        .filter((item) => item.annualizedBasisPct !== null)
-        .sort((left, right) => (right.annualizedBasisPct ?? -Infinity) - (left.annualizedBasisPct ?? -Infinity))[0] ??
-      null;
+    const fundingIntervalHours = deriveFundingIntervalHours(fundingHistory);
+    const recentAverageRate = averageFundingRate(fundingHistory);
+    const opportunity = buildPerpetualOpportunity({
+      asset,
+      pair,
+      spotPrice: spot.price,
+      perpetualData,
+      fundingHistory,
+    });
 
     return {
       asset,
@@ -185,19 +190,29 @@ async function getAssetSnapshot(asset) {
         estimatedSettlePrice: round(perpetualData.estimatedSettlePrice, 4),
         lastFundingRate: round(perpetualData.lastFundingRate, 8),
         lastFundingRatePct: round(perpetualData.lastFundingRate * 100, 4),
+        recentAverageFundingRate: round(recentAverageRate, 8),
+        recentAverageFundingRatePct: round(recentAverageRate * 100, 4),
         fundingIntervalHours: round(fundingIntervalHours, 2),
         nextFundingTime: new Date(perpetualData.nextFundingTime).toISOString(),
         annualizedFundingRatePct: round(
           perpetualData.lastFundingRate * (24 / fundingIntervalHours) * 365 * 100,
           4,
         ),
-        carryDirection: fundingSignal.carryDirection,
-        carryStyle: fundingSignal.carryStyle,
-        annualizedFundingCarryPct: fundingSignal.annualizedFundingCarryPct,
-        carryNote: fundingSignal.carryNote,
+        annualizedFundingRatePctRecent: round(
+          recentAverageRate * (24 / fundingIntervalHours) * 365 * 100,
+          4,
+        ),
+        carryDirection: opportunity.suggestedTrade,
+        carryStyle: opportunity.carryStyle,
+        annualizedFundingCarryPct: opportunity.annualizedFundingCarryPct,
+        carryNote: opportunity.carryNote,
+        perpBasisUsd: opportunity.perpBasisUsd,
+        perpBasisPct: opportunity.perpBasisPct,
+        premiumState: opportunity.premiumState,
+        basisNote: opportunity.basisNote,
+        recentFundingSamples: opportunity.recentFundingSamples,
       },
-      quarterly,
-      bestQuarterlyCarry,
+      opportunity,
     };
   });
 }
@@ -210,30 +225,26 @@ async function getArbitrageOpportunities(assets, options = {}) {
   const snapshots = await getMarketSnapshots(assets);
   const minAnnualizedPct = options.minAnnualizedPct;
 
-  let opportunities = snapshots.flatMap((snapshot) =>
-    snapshot.quarterly.map((quarterlyItem) => ({
-      asset: snapshot.asset,
-      spotPrice: snapshot.spot.price,
-      perpMarkPrice: snapshot.perpetual.markPrice,
-      perpFundingRatePct: snapshot.perpetual.lastFundingRatePct,
-      perpAnnualizedFundingRatePct: snapshot.perpetual.annualizedFundingRatePct,
-      perpCarryDirection: snapshot.perpetual.carryDirection,
-      ...quarterlyItem,
-    })),
-  );
+  let opportunities = snapshots.map((snapshot) => ({
+    asset: snapshot.asset,
+    pair: snapshot.pair,
+    generatedAt: snapshot.generatedAt,
+    ...snapshot.opportunity,
+  }));
 
   if (Number.isFinite(minAnnualizedPct)) {
     opportunities = opportunities.filter(
-      (item) => item.annualizedBasisPct !== null && item.annualizedBasisPct >= minAnnualizedPct,
+      (item) => item.annualizedFundingCarryPct >= minAnnualizedPct,
     );
   }
 
   opportunities.sort(
-    (left, right) => (right.annualizedBasisPct ?? -Infinity) - (left.annualizedBasisPct ?? -Infinity),
+    (left, right) => right.annualizedFundingCarryPct - left.annualizedFundingCarryPct,
   );
 
   return {
     generatedAt: new Date().toISOString(),
+    strategy: "spot_perpetual_funding_carry",
     count: opportunities.length,
     opportunities,
   };
@@ -241,8 +252,9 @@ async function getArbitrageOpportunities(assets, options = {}) {
 
 module.exports = {
   InputError,
+  averageFundingRate,
   buildFundingSignal,
-  buildQuarterlyOpportunity,
+  buildPerpetualOpportunity,
   deriveFundingIntervalHours,
   getArbitrageOpportunities,
   getMarketSnapshots,
