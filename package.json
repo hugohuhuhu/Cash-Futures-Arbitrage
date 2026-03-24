@@ -1,0 +1,14 @@
+{
+  "name": "crypto-basis-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API for BTC/ETH spot prices, funding rates, and futures basis opportunities.",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
